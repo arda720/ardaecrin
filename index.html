@@ -1,0 +1,283 @@
+
+<div id="myBouquet">
+  <canvas id="flowerCanvas"></canvas>
+  <button id="newFlower">♡ Yeniden çiçek açtır ♡</button>
+  <p>every little e is a flower</p>
+</div>
+
+<style>
+#myBouquet {
+  width:100%;
+  height:620px;
+  background:#030303;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  font-family:Georgia,serif;
+  color:#e8bfd0;
+}
+#flowerCanvas {
+  width:100%;
+  max-width:650px;
+  height:490px;
+}
+#newFlower {
+  padding:13px 27px;
+  border:1px solid #bd829e;
+  background:transparent;
+  color:#f3c9dc;
+  border-radius:30px;
+  cursor:pointer;
+  font:15px Georgia;
+}
+#newFlower:hover {
+  background:#bd829e;
+  color:#170b11;
+}
+#myBouquet p {
+  font-size:11px;
+  letter-spacing:3px;
+  color:#98798a;
+}
+</style>
+
+<script>
+(function(){
+const canvas=document.getElementById("flowerCanvas");
+const ctx=canvas.getContext("2d");
+const btn=document.getElementById("newFlower");
+
+let progress=0;
+let flowers=[];
+let colors=[];
+let frame;
+
+const palettes=[
+ ["#ed6596","#f58bb0","#ffc0d5","#ffe2eb"],
+ ["#b48be8","#d1b0f5","#ead7ff","#fff0ff"],
+ ["#f18b9b","#ffb2bf","#ffd1d9","#fff0ed"],
+ ["#e5a0bc","#f4bed2","#ffdae8","#fff0f5"],
+ ["#e99b65","#f4bc88","#ffdbad","#fff0d6"]
+];
+
+function resize(){
+ const d=window.devicePixelRatio||1;
+ const w=canvas.clientWidth;
+ const h=canvas.clientHeight;
+ canvas.width=w*d;
+ canvas.height=h*d;
+ ctx.setTransform(d,0,0,d,0,0);
+}
+
+function make(){
+ const w=canvas.clientWidth;
+ const cx=w/2;
+
+ colors=palettes[Math.floor(Math.random()*palettes.length)];
+
+ flowers=[
+  {x:cx,y:105,r:45,n:13},
+  {x:cx-55,y:150,r:38,n:12},
+  {x:cx+57,y:146,r:39,n:12},
+  {x:cx-103,y:190,r:30,n:11},
+  {x:cx+102,y:188,r:31,n:11},
+  {x:cx-27,y:58,r:30,n:11},
+  {x:cx+32,y:68,r:31,n:11},
+  {x:cx-76,y:95,r:27,n:10},
+  {x:cx+77,y:99,r:27,n:10}
+ ];
+
+ progress=0;
+ cancelAnimationFrame(frame);
+ animate();
+}
+
+function e(x,y,color,size=8,alpha=1){
+ ctx.globalAlpha=alpha;
+ ctx.fillStyle=color;
+ ctx.font="bold "+size+"px Georgia";
+ ctx.fillText("e",x,y);
+ ctx.globalAlpha=1;
+}
+
+function stem(f,p){
+ const cx=canvas.clientWidth/2;
+ for(let i=0;i<85*p;i++){
+  let t=i/85;
+  let x=f.x+(cx-f.x)*t+Math.sin(t*5)*4;
+  let y=f.y+25+(canvas.clientHeight*.86-f.y-25)*t;
+  e(x,y,"#477f4b",8);
+ }
+}
+
+function leaf(x,y,side,p){
+ for(let i=0;i<15*p;i++){
+  let t=i/15;
+  let dx=t*31;
+  let dy=Math.sin(t*Math.PI)*13;
+  for(let j=-2;j<=2;j++){
+   e(x+side*dx,y-dy+j*3,
+   j===0?"#79a96d":"#477f4b",8);
+  }
+ }
+}
+
+function petal(f,a,layer,p){
+ const length=f.r*(layer===0?0.9:0.7);
+ const width=f.r*.23;
+ for(let i=0;i<19*p;i++){
+  let t=i/19;
+  let d=length*(.18+.82*t);
+  let spread=Math.sin(t*Math.PI)*width;
+  for(let j=-2;j<=2;j++){
+   let across=j/2;
+   let x=f.x+Math.cos(a)*d+
+    Math.cos(a+Math.PI/2)*spread*across;
+   let y=f.y+Math.sin(a)*d+
+    Math.sin(a+Math.PI/2)*spread*across;
+   e(x,y,colors[(i+j+layer+5)%4],8);
+  }
+ }
+}
+
+function flower(f,p){
+ for(let layer=0;layer<3;layer++){
+  let n=f.n-layer*2;
+  for(let j=0;j<n;j++){
+   let a=j*Math.PI*2/n+layer*.19;
+   petal(f,a,layer,p);
+  }
+ }
+
+ for(let i=0;i<28*p;i++){
+  let a=i*2.4;
+  let r=Math.sqrt(i)*1.4;
+  e(f.x+Math.cos(a)*r,
+    f.y+Math.sin(a)*r,
+    i%2?"#e8ba68":"#fff0bd",8);
+ }
+}
+
+function wrapper(p){
+ if(p<.65)return;
+ const w=canvas.clientWidth;
+ const h=canvas.clientHeight;
+ const cx=w/2;
+ let alpha=Math.min(1,(p-.65)*4);
+
+ ctx.save();
+ ctx.globalAlpha=alpha;
+
+ // Şeffaf jelatin
+ ctx.beginPath();
+ ctx.moveTo(cx-48,h*.42);
+ ctx.lineTo(cx-116,h*.65);
+ ctx.lineTo(cx-65,h*.91);
+ ctx.lineTo(cx+65,h*.91);
+ ctx.lineTo(cx+116,h*.65);
+ ctx.lineTo(cx+48,h*.42);
+ ctx.closePath();
+
+ ctx.fillStyle="rgba(239,190,213,.12)";
+ ctx.fill();
+
+ ctx.strokeStyle="rgba(255,224,240,.75)";
+ ctx.lineWidth=2;
+ ctx.stroke();
+
+ // Jelatin katları
+ ctx.beginPath();
+ ctx.moveTo(cx-48,h*.43);
+ ctx.lineTo(cx-137,h*.53);
+ ctx.lineTo(cx-116,h*.67);
+ ctx.moveTo(cx+48,h*.43);
+ ctx.lineTo(cx+137,h*.53);
+ ctx.lineTo(cx+116,h*.67);
+ ctx.stroke();
+
+ // Işık yansımaları
+ ctx.strokeStyle="rgba(255,255,255,.45)";
+ ctx.lineWidth=3;
+ ctx.beginPath();
+ ctx.moveTo(cx-43,h*.49);
+ ctx.quadraticCurveTo(cx-82,h*.69,cx-54,h*.86);
+ ctx.moveTo(cx+43,h*.49);
+ ctx.quadraticCurveTo(cx+82,h*.69,cx+54,h*.86);
+ ctx.stroke();
+
+ // Kurdele
+ ctx.fillStyle="#d98cab";
+ ctx.beginPath();
+ ctx.ellipse(cx-17,h*.81,19,10,-.4,0,Math.PI*2);
+ ctx.ellipse(cx+17,h*.81,19,10,.4,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.beginPath();
+ ctx.arc(cx,h*.81,8,0,Math.PI*2);
+ ctx.fill();
+
+ // Kurdele uçları
+ ctx.beginPath();
+ ctx.moveTo(cx-5,h*.82);
+ ctx.lineTo(cx-19,h*.88);
+ ctx.lineTo(cx-5,h*.87);
+ ctx.lineTo(cx,h*.82);
+ ctx.moveTo(cx+5,h*.82);
+ ctx.lineTo(cx+19,h*.88);
+ ctx.lineTo(cx+5,h*.87);
+ ctx.strokeStyle="#e5a5bd";
+ ctx.lineWidth=5;
+ ctx.stroke();
+
+ ctx.restore();
+}
+
+function draw(){
+ const w=canvas.clientWidth;
+ const h=canvas.clientHeight;
+ const cx=w/2;
+ ctx.clearRect(0,0,w,h);
+
+ // Saplar
+ flowers.forEach((f,i)=>{
+  let p=Math.max(0,Math.min(1,(progress-i*.025)/.7));
+  if(p>0)stem(f,p);
+ });
+
+ // Yapraklar
+ for(let i=0;i<10;i++){
+  let p=Math.max(0,Math.min(1,(progress-.3-i*.015)/.5));
+  if(p>0){
+   let y=h*.53+i*12;
+   leaf(cx,y,i%2===0?1:-1,p);
+  }
+ }
+
+ // Çiçekler
+ flowers.forEach((f,i)=>{
+  let p=Math.max(0,Math.min(1,(progress-i*.025)/.65));
+  if(p>0)flower(f,p);
+ });
+
+ // Jelatin ve kurdele
+ wrapper(progress);
+}
+
+function animate(){
+ progress=Math.min(1,progress+.006);
+ draw();
+ if(progress<1)frame=requestAnimationFrame(animate);
+}
+
+btn.addEventListener("click",make);
+window.addEventListener("resize",()=>{
+ resize();
+ draw();
+});
+
+resize();
+make();
+})();
+</script>
